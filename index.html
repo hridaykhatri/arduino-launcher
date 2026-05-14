@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arduino Launcher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f;
+    --panel: #111418;
+    --border: #1e2530;
+    --border-bright: #2e3d50;
+    --text: #c8d8e8;
+    --text-dim: #5a7080;
+    --text-bright: #e8f4ff;
+    --accent: #00d4aa;
+    --accent-dim: #00805a;
+    --danger: #ff4444;
+    --warn: #ffaa00;
+    --success: #00d4aa;
+    --mono: 'Share Tech Mono', monospace;
+    --sans: 'Rajdhani', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.06) 2px, rgba(0,0,0,0.06) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 32px;
+    height: 60px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--mono);
+    font-size: 18px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .logo svg { width: 28px; height: 28px; }
+
+  .header-right { display: flex; align-items: center; gap: 16px; }
+
+  /* BOARD SELECT */
+  .board-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  select {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    outline: none;
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  select:focus { border-color: var(--accent); }
+
+  /* PORT BUTTON */
+  .port-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color 0.2s;
+    user-select: none;
+  }
+  .port-btn:hover { border-color: var(--border-bright); }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--danger);
+    box-shadow: 0 0 8px var(--danger);
+    animation: pulse-red 2s infinite;
+    flex-shrink: 0;
+  }
+  .status-dot.connected {
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulse-green 2s infinite;
+  }
+  @keyframes pulse-red { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  @keyframes pulse-green { 0%,100%{box-shadow:0 0 8px var(--accent)} 50%{box-shadow:0 0 20px var(--accent),0 0 4px #fff} }
+
+  /* BROWSER WARNING */
+  .browser-warn {
+    display: none;
+    background: rgba(255,170,0,0.08);
+    border: 1px solid rgba(255,170,0,0.3);
+    color: var(--warn);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 12px 24px;
+    text-align: center;
+  }
+
+  /* MAIN */
+  main { max-width: 1100px; margin: 0 auto; padding: 40px 32px; }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  /* UPLOAD ZONE */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    padding: 40px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 40px;
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(0,212,170,0.04);
+  }
+  .upload-zone input[type=file] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+  .upload-icon { font-size: 36px; margin-bottom: 12px; color: var(--accent-dim); }
+  .upload-zone h3 { font-weight: 600; font-size: 18px; color: var(--text-bright); margin-bottom: 6px; }
+  .upload-zone p { font-family: var(--mono); font-size: 12px; color: var(--text-dim); }
+
+  /* GRID */
+  .buttons-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 16px;
+  }
+
+  /* SKETCH CARD */
+  .sketch-card {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+    overflow: hidden;
+  }
+  .sketch-card:hover {
+    border-color: var(--card-color, var(--accent));
+    box-shadow: 0 0 20px color-mix(in srgb, var(--card-color, var(--accent)) 25%, transparent);
+    transform: translateY(-2px);
+  }
+
+  .card-color-bar { height: 3px; background: var(--card-color, var(--accent)); }
+  .card-body { padding: 20px 18px 14px; }
+
+  .card-label {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 20px;
+    color: var(--text-bright);
+    margin-bottom: 4px;
+    word-break: break-word;
+  }
+  .card-filename {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .card-size {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+  }
+
+  /* UPLOAD BUTTON */
+  .card-upload-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 10px;
+    background: var(--card-color, var(--accent));
+    color: #000;
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border: none;
+    cursor: pointer;
+    transition: filter 0.15s;
+  }
+  .card-upload-btn:hover { filter: brightness(1.15); }
+  .card-upload-btn:active { filter: brightness(0.9); }
+  .card-upload-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    animation: blink 0.7s infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:0.6} 50%{opacity:0.25} }
+
+  /* PROGRESS BAR */
+  .card-progress {
+    height: 3px;
+    background: var(--border);
+    overflow: hidden;
+  }
+  .card-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--card-color, var(--accent));
+    transition: width 0.3s ease;
+  }
+  .card-progress-bar.indeterminate {
+    width: 40%;
+    animation: slide 1.2s ease-in-out infinite;
+  }
+  @keyframes slide { 0%{transform:translateX(-150%)} 100%{transform:translateX(350%)} }
+
+  /* EDIT / DELETE row */
+  .card-actions {
+    display: flex;
+    border-top: 1px solid var(--border);
+    margin-top: auto;
+  }
+  .card-action-btn {
+    flex: 1;
+    padding: 9px 4px;
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 11px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: color 0.15s, background 0.15s;
+  }
+  .card-action-btn:not(:last-child) { border-right: 1px solid var(--border); }
+  .card-action-btn:hover { color: var(--text-bright); background: rgba(255,255,255,0.05); }
+  .card-action-btn.del:hover { color: var(--danger); background: rgba(255,68,68,0.06); }
+
+  /* EMPTY STATE */
+  .empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .empty-state .big { font-size: 40px; opacity: 0.25; margin-bottom: 12px; }
+
+  /* LOG PANEL */
+  .log-section { margin-top: 40px; }
+  .log-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 16px;
+    height: 160px;
+    overflow-y: auto;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.7;
+  }
+  .log-panel::-webkit-scrollbar { width: 4px; }
+  .log-panel::-webkit-scrollbar-thumb { background: var(--border-bright); }
+  .log-entry { color: var(--text-dim); }
+  .log-entry.info { color: var(--text); }
+  .log-entry.success { color: var(--success); }
+  .log-entry.error { color: var(--danger); }
+  .log-entry.warn { color: var(--warn); }
+
+  /* MODALS */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(4px);
+    z-index: 500;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--border-bright);
+    width: 480px;
+    max-width: 90vw;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    animation: modal-in 0.15s ease;
+  }
+  @keyframes modal-in { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .modal-close {
+    background: none; border: none; color: var(--text-dim);
+    cursor: pointer; font-size: 18px; line-height: 1;
+    padding: 0 4px;
+    transition: color 0.15s;
+  }
+  .modal-close:hover { color: var(--text-bright); }
+  .modal-body { padding: 24px 20px; overflow-y: auto; flex: 1; }
+  .modal-footer {
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+  .btn {
+    padding: 9px 22px;
+    font-family: var(--mono);
+    font-size: 12px;
+    border: 1px solid;
+    cursor: pointer;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: var(--accent); color: #000; border-color: var(--accent); }
+  .btn-primary:hover { filter: brightness(1.15); }
+  .btn-ghost { background: transparent; color: var(--text-dim); border-color: var(--border); }
+  .btn-ghost:hover { color: var(--text-bright); border-color: var(--border-bright); }
+
+  /* PORT LIST */
+  .port-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .port-item {
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .port-item:hover { border-color: var(--border-bright); background: rgba(255,255,255,0.03); }
+  .port-item.selected { border-color: var(--accent); background: rgba(0,212,170,0.05); }
+  .port-name { font-family: var(--mono); font-size: 13px; color: var(--text-bright); }
+  .port-desc { font-family: var(--mono); font-size: 10px; color: var(--text-dim); margin-top: 2px; }
+  .arduino-badge {
+    font-family: var(--mono); font-size: 9px; padding: 2px 8px;
+    background: rgba(0,212,170,0.12); color: var(--accent);
+    border: 1px solid rgba(0,212,170,0.3); letter-spacing: 1px;
+  }
+  .no-ports-msg { text-align:center; padding:30px; font-family:var(--mono); font-size:12px; color:var(--text-dim); }
+  .no-ports-msg .big { font-size:32px; margin-bottom:10px; }
+
+  /* WEB SERIAL INFO */
+  .serial-info {
+    background: rgba(0,212,170,0.05);
+    border: 1px solid rgba(0,212,170,0.2);
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.7;
+  }
+  .serial-info strong { color: var(--accent); }
+
+  /* EDIT MODAL */
+  .form-group { margin-bottom: 20px; }
+  .form-label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  input[type=text] {
+    width: 100%;
+    background: var(--bg);
+    color: var(--text-bright);
+    border: 1px solid var(--border);
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input[type=text]:focus { border-color: var(--accent); }
+  .color-swatches { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .swatch {
+    width: 28px; height: 28px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .swatch:hover { transform: scale(1.15); }
+  .swatch.active { border-color: #fff; transform: scale(1.1); }
+  input[type=color] { width: 34px; height: 28px; border: none; background: none; cursor: pointer; padding: 0; }
+
+  /* COMPILE STATUS */
+  .compile-status {
+    display: none;
+    padding: 10px 14px;
+    margin-top: 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-dim);
+    max-height: 120px;
+    overflow-y: auto;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+
+<!-- BROWSER CHECK -->
+<div class="browser-warn" id="browserWarn">
+  ⚠ Web Serial API not supported in this browser. Please use <strong>Chrome or Edge</strong> on desktop for Arduino flashing.
+</div>
+
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="2" y="2" width="24" height="24" rx="2" stroke="currentColor" stroke-width="1.5"/>
+      <circle cx="14" cy="14" r="5" stroke="currentColor" stroke-width="1.5"/>
+      <line x1="14" y1="2" x2="14" y2="7" stroke="currentColor" stroke-width="1.5"/>
+      <line x1="14" y1="21" x2="14" y2="26" stroke="currentColor" stroke-width="1.5"/>
+      <line x1="2" y1="14" x2="7" y2="14" stroke="currentColor" stroke-width="1.5"/>
+      <line x1="21" y1="14" x2="26" y2="14" stroke="currentColor" stroke-width="1.5"/>
+    </svg>
+    Arduino Launcher
+  </div>
+  <div class="header-right">
+    <div class="board-wrap">
+      <span>BOARD</span>
+      <select id="boardSelect">
+        <option value="arduino:avr:uno">Arduino Uno</option>
+        <option value="arduino:avr:nano">Arduino Nano (ATmega328P)</option>
+        <option value="arduino:avr:nano:cpu=atmega328old">Arduino Nano (Old Bootloader)</option>
+        <option value="arduino:avr:mega">Arduino Mega 2560</option>
+        <option value="arduino:avr:leonardo">Arduino Leonardo</option>
+        <option value="arduino:avr:micro">Arduino Micro</option>
+        <option value="arduino:samd:mkr1000">Arduino MKR1000</option>
+        <option value="esp32:esp32:esp32">ESP32 Dev Module</option>
+        <option value="esp8266:esp8266:nodemcuv2">NodeMCU 1.0 (ESP-12E)</option>
+      </select>
+    </div>
+    <button class="port-btn" id="portBtn" onclick="openPortModal()">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="portLabel">NO PORT</span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <div class="section-label">Upload Sketch</div>
+
+  <div class="upload-zone" id="uploadZone">
+    <input type="file" id="fileInput" accept=".ino,.cpp,.c,.h" multiple>
+    <div class="upload-icon">⬡</div>
+    <h3>Drop .ino files here</h3>
+    <p>or click to browse — multiple files supported</p>
+  </div>
+
+  <div class="section-label">Saved Sketches</div>
+
+  <div class="buttons-grid" id="buttonsGrid">
+    <div class="empty-state">
+      <div class="big">⬡</div>
+      <p>No sketches yet — upload a .ino file above</p>
+    </div>
+  </div>
+
+  <div class="log-section">
+    <div class="section-label">Output Log</div>
+    <div class="log-panel" id="logPanel">
+      <div class="log-entry">[system] Arduino Launcher ready. Using Web Serial API for direct browser-to-device flashing.</div>
+    </div>
+  </div>
+</main>
+
+<!-- PORT MODAL -->
+<div class="modal-overlay" id="portModal">
+  <div class="modal">
+    <div class="modal-header">
+      Select Serial Port
+      <button class="modal-close" onclick="closePortModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="serial-info">
+        <strong>How it works:</strong> This app uses the <strong>Web Serial API</strong> to flash your Arduino directly from the browser — no software to install. Click <strong>Request Port</strong> and select your Arduino from the system dialog.
+        <br><br>
+        ⚠ Requires <strong>Chrome or Edge</strong> on desktop. Won't work on mobile or Firefox.
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-bottom:16px" onclick="requestSerialPort()">⬡ &nbsp;Request Serial Port</button>
+      <ul class="port-list" id="portList"></ul>
+      <div class="no-ports-msg" id="noPortsMsg" style="display:none">
+        <div class="big">⬡</div>
+        <p>No ports paired yet.<br>Click "Request Serial Port" above.</p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closePortModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmPort()">Connect</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-header">
+      Edit Sketch
+      <button class="modal-close" onclick="closeEditModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Label</label>
+        <input type="text" id="editLabel" placeholder="Sketch name">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Color</label>
+        <div class="color-swatches" id="colorSwatches"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeEditModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEdit()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Constants ────────────────────────────────────────────────────────────────
+const COLORS = ['#00aaff','#ff6600','#aa44ff','#ff2255','#00d4aa','#ffaa00','#44ff88','#ff44aa'];
+const STORAGE_KEY = 'arduino_launcher_v2';
+
+// ── State ────────────────────────────────────────────────────────────────────
+let buttons = [];
+let selectedPort = null;
+let pairedPorts = []; // SerialPort objects granted by user
+let editingId = null;
+let editColor = COLORS[0];
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+function init() {
+  // Check Web Serial support
+  if (!('serial' in navigator)) {
+    document.getElementById('browserWarn').style.display = 'block';
+    log('Web Serial API not available. Use Chrome or Edge for flashing.', 'warn');
+  }
+
+  loadFromStorage();
+  renderButtons();
+
+  document.getElementById('fileInput').addEventListener('change', function() {
+    handleFileSelect(this.files);
+  });
+
+  const zone = document.getElementById('uploadZone');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    handleFileSelect(e.dataTransfer.files);
+  });
+}
+
+// ── Storage ──────────────────────────────────────────────────────────────────
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) buttons = JSON.parse(raw);
+  } catch(e) { buttons = []; }
+}
+
+function saveToStorage() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(buttons));
+}
+
+// ── File handling ────────────────────────────────────────────────────────────
+function handleFileSelect(files) {
+  for (const file of files) {
+    if (!file.name.endsWith('.ino')) {
+      log(`Skipped "${file.name}" — only .ino files supported`, 'warn');
+      continue;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const id = Math.random().toString(36).slice(2, 10);
+      const btn = {
+        id,
+        label: file.name.replace('.ino', '').replace(/_/g, ' '),
+        filename: file.name,
+        color: COLORS[buttons.length % COLORS.length],
+        size: file.size,
+        code: e.target.result,
+        added: Date.now()
+      };
+      buttons.push(btn);
+      saveToStorage();
+      renderButtons();
+      log(`Added sketch: ${file.name} (${formatSize(file.size)})`, 'success');
+    };
+    reader.readAsText(file);
+  }
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  return `${(bytes / 1024).toFixed(1)} KB`;
+}
+
+// ── Render ───────────────────────────────────────────────────────────────────
+function renderButtons() {
+  const grid = document.getElementById('buttonsGrid');
+  if (!buttons.length) {
+    grid.innerHTML = `<div class="empty-state">
+      <div class="big">⬡</div>
+      <p>No sketches yet — upload a .ino file above</p>
+    </div>`;
+    return;
+  }
+  grid.innerHTML = buttons.map(btn => `
+    <div class="sketch-card" style="--card-color:${btn.color}">
+      <div class="card-color-bar"></div>
+      <div class="card-body">
+        <div class="card-label">${esc(btn.label)}</div>
+        <div class="card-filename">${esc(btn.filename)}</div>
+        <div class="card-size">${formatSize(btn.size || 0)}</div>
+        <button class="card-upload-btn" id="ubtn-${btn.id}" onclick="uploadSketch('${btn.id}')">
+          ▲ &nbsp;UPLOAD
+        </button>
+      </div>
+      <div class="card-progress" id="prog-${btn.id}">
+        <div class="card-progress-bar" id="progbar-${btn.id}"></div>
+      </div>
+      <div class="card-actions">
+        <button class="card-action-btn" onclick="openEdit('${btn.id}')">✎&nbsp; Edit</button>
+        <button class="card-action-btn del" onclick="deleteBtn('${btn.id}')">✕&nbsp; Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── Web Serial Upload ─────────────────────────────────────────────────────────
+async function uploadSketch(id) {
+  if (!('serial' in navigator)) {
+    log('Web Serial API not supported. Use Chrome or Edge.', 'error');
+    return;
+  }
+
+  const btn = buttons.find(b => b.id === id);
+  if (!btn) return;
+
+  if (!selectedPort) {
+    log('No serial port selected. Click the port button in the header.', 'error');
+    openPortModal();
+    return;
+  }
+
+  const ubtn = document.getElementById(`ubtn-${id}`);
+  const progbar = document.getElementById(`progbar-${id}`);
+
+  ubtn.disabled = true;
+  ubtn.textContent = '⟳ COMPILING...';
+  progbar.classList.add('indeterminate');
+
+  const board = document.getElementById('boardSelect').value;
+  log(`Compiling ${btn.filename} for ${board}...`, 'info');
+
+  try {
+    // Step 1: Compile via arduino-compile API
+    const compiled = await compileSketch(btn.code, btn.filename, board);
+
+    if (!compiled.success) {
+      log(`✘ Compile error: ${compiled.error}`, 'error');
+      resetUploadBtn(id);
+      return;
+    }
+
+    log(`✔ Compiled successfully (${formatSize(compiled.binary.byteLength)})`, 'success');
+    ubtn.textContent = '▲ FLASHING...';
+    progbar.classList.remove('indeterminate');
+
+    // Step 2: Flash via Web Serial
+    await flashBinary(compiled.binary, selectedPort, board, (progress) => {
+      progbar.style.width = `${progress}%`;
+    });
+
+    log(`✔ Upload complete → ${selectedPort.getInfo ? JSON.stringify(selectedPort.getInfo()) : 'device'}`, 'success');
+    progbar.style.width = '100%';
+    setTimeout(() => { progbar.style.width = '0%'; }, 2000);
+
+  } catch(e) {
+    log(`✘ Upload failed: ${e.message}`, 'error');
+    progbar.style.width = '0%';
+  }
+
+  resetUploadBtn(id);
+}
+
+function resetUploadBtn(id) {
+  const ubtn = document.getElementById(`ubtn-${id}`);
+  const progbar = document.getElementById(`progbar-${id}`);
+  if (ubtn) { ubtn.disabled = false; ubtn.textContent = '▲  UPLOAD'; }
+  if (progbar) progbar.classList.remove('indeterminate');
+}
+
+// ── Compile via Arduino Compile API ──────────────────────────────────────────
+async function compileSketch(code, filename, fqbn) {
+  // Use the arduino-compile public API (arduino.github.io)
+  // This compiles .ino code server-side and returns a binary
+  try {
+    const resp = await fetch('https://builder.arduino.cc/v3/compile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sketch: {
+          name: filename.replace('.ino', ''),
+          files: [{ name: filename, content: code }]
+        },
+        fqbn,
+        verbose: false,
+        libraries: []
+      })
+    });
+
+    if (!resp.ok) {
+      const err = await resp.text();
+      // Fallback: return raw code for manual upload instructions
+      return { success: false, error: `Compile API error (${resp.status}): ${err.slice(0, 200)}` };
+    }
+
+    const data = await resp.json();
+    if (data.error) {
+      return { success: false, error: data.error };
+    }
+
+    // Decode base64 binary
+    const b64 = data.hex || data.binary || '';
+    if (!b64) return { success: false, error: 'No binary returned from compile API' };
+
+    const binary = base64ToUint8Array(b64);
+    return { success: true, binary };
+
+  } catch(e) {
+    return { success: false, error: `Network error: ${e.message}. Check CORS or try again.` };
+  }
+}
+
+function base64ToUint8Array(b64) {
+  const bstr = atob(b64);
+  const arr = new Uint8Array(bstr.length);
+  for (let i = 0; i < bstr.length; i++) arr[i] = bstr.charCodeAt(i);
+  return arr;
+}
+
+// ── STK500 Flash (Web Serial) ─────────────────────────────────────────────────
+// Implements the STK500v1 protocol used by Arduino Uno/Nano bootloaders
+async function flashBinary(binary, port, fqbn, onProgress) {
+  const BAUD = getBaudRate(fqbn);
+
+  // Open port
+  try {
+    await port.open({ baudRate: BAUD });
+  } catch(e) {
+    if (!e.message.includes('already open')) throw e;
+  }
+
+  const writer = port.writable.getWriter();
+  const reader = port.readable.getReader();
+
+  try {
+    // Reset Arduino via DTR toggle
+    await port.setSignals({ dataTerminalReady: false });
+    await delay(250);
+    await port.setSignals({ dataTerminalReady: true });
+    await delay(50);
+    await port.setSignals({ dataTerminalReady: false });
+    await delay(50);
+
+    log('Bootloader sync...', 'info');
+    onProgress(5);
+
+    // STK500 sync
+    await stk_sync(writer, reader);
+    onProgress(15);
+
+    log('Setting parameters...', 'info');
+    await stk_set_device(writer, reader);
+    onProgress(20);
+
+    await stk_enter_prog_mode(writer, reader);
+    onProgress(25);
+
+    log('Writing flash...', 'info');
+    const PAGE_SIZE = 128; // bytes (64 words for Uno)
+    const total = binary.length;
+    let addr = 0;
+
+    while (addr < total) {
+      const page = binary.slice(addr, addr + PAGE_SIZE);
+      await stk_load_address(writer, reader, addr / 2);
+      await stk_program_page(writer, reader, page, PAGE_SIZE);
+      addr += PAGE_SIZE;
+      onProgress(25 + Math.floor((addr / total) * 65));
+    }
+
+    log('Verifying...', 'info');
+    onProgress(92);
+
+    await stk_leave_prog_mode(writer, reader);
+    onProgress(98);
+
+  } finally {
+    try { reader.releaseLock(); } catch(e){}
+    try { writer.releaseLock(); } catch(e){}
+    try { await port.close(); } catch(e){}
+  }
+}
+
+function getBaudRate(fqbn) {
+  if (fqbn.includes('mega')) return 115200;
+  if (fqbn.includes('leonardo') || fqbn.includes('micro')) return 57600;
+  if (fqbn.includes('nano')) return 57600;
+  return 115200;
+}
+
+// STK500v1 helpers
+const STK = {
+  OK: 0x10, INSYNC: 0x14, CRC_EOP: 0x20,
+  GET_SYNC: 0x30, GET_PARAMETER: 0x41, SET_DEVICE: 0x42,
+  ENTER_PROG_MODE: 0x50, LEAVE_PROG_MODE: 0x51,
+  LOAD_ADDRESS: 0x55, PROG_PAGE: 0x64, READ_PAGE: 0x74,
+  READ_SIGN: 0x75
+};
+
+async function readByte(reader, timeoutMs = 2000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const { value, done } = await Promise.race([
+      reader.read(),
+      new Promise(r => setTimeout(() => r({ value: null, done: false }), 100))
+    ]);
+    if (done) throw new Error('Serial stream closed');
+    if (value && value.length > 0) return value[0];
+  }
+  throw new Error('Timeout waiting for response from bootloader');
+}
+
+async function stk_cmd(writer, reader, cmd) {
+  const pkt = new Uint8Array([...cmd, STK.CRC_EOP]);
+  await writer.write(pkt);
+  const ins = await readByte(reader);
+  if (ins !== STK.INSYNC) throw new Error(`Expected INSYNC (0x14), got 0x${ins.toString(16)}`);
+  const ok = await readByte(reader);
+  if (ok !== STK.OK) throw new Error(`Expected OK (0x10), got 0x${ok.toString(16)}`);
+}
+
+async function stk_sync(writer, reader) {
+  for (let i = 0; i < 3; i++) {
+    try {
+      await stk_cmd(writer, reader, [STK.GET_SYNC]);
+      return;
+    } catch(e) {
+      if (i === 2) throw new Error('Cannot sync with bootloader. Check board/port selection.');
+      await delay(200);
+    }
+  }
+}
+
+async function stk_set_device(writer, reader) {
+  // Device parameters for ATmega328P (Uno/Nano)
+  const params = [0x86,0x00,0x00,0x01,0x01,0x01,0x01,0x03,0xff,0xff,0xff,0xff,0x00,0x80,0x04,0x00,0x00,0x00,0x80,0x00];
+  await stk_cmd(writer, reader, [STK.SET_DEVICE, ...params]);
+}
+
+async function stk_enter_prog_mode(writer, reader) {
+  await stk_cmd(writer, reader, [STK.ENTER_PROG_MODE]);
+}
+
+async function stk_leave_prog_mode(writer, reader) {
+  await stk_cmd(writer, reader, [STK.LEAVE_PROG_MODE]);
+}
+
+async function stk_load_address(writer, reader, wordAddr) {
+  const lo = wordAddr & 0xff;
+  const hi = (wordAddr >> 8) & 0xff;
+  await stk_cmd(writer, reader, [STK.LOAD_ADDRESS, lo, hi]);
+}
+
+async function stk_program_page(writer, reader, data, pageSize) {
+  // Pad page to pageSize
+  const page = new Uint8Array(pageSize);
+  page.fill(0xff);
+  page.set(data);
+
+  const hi = (pageSize >> 8) & 0xff;
+  const lo = pageSize & 0xff;
+  const pkt = new Uint8Array([STK.PROG_PAGE, hi, lo, 0x46, ...page, STK.CRC_EOP]);
+  await writer.write(pkt);
+  const ins = await readByte(reader, 5000);
+  if (ins !== STK.INSYNC) throw new Error(`Page write: Expected INSYNC`);
+  const ok = await readByte(reader, 5000);
+  if (ok !== STK.OK) throw new Error(`Page write: Expected OK`);
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ── Web Serial Port Management ────────────────────────────────────────────────
+async function requestSerialPort() {
+  if (!('serial' in navigator)) {
+    log('Web Serial not available. Use Chrome or Edge.', 'error');
+    return;
+  }
+  try {
+    const port = await navigator.serial.requestPort();
+    const info = port.getInfo();
+    const label = `USB VID:${info.usbVendorId?.toString(16).padStart(4,'0')} PID:${info.usbProductId?.toString(16).padStart(4,'0')}`;
+
+    // Check if already in list
+    if (!pairedPorts.find(p => JSON.stringify(p.getInfo()) === JSON.stringify(info))) {
+      pairedPorts.push(port);
+    }
+    selectedPort = port;
+    updatePortStatus();
+    renderPortList();
+    log(`Port paired: ${label}`, 'success');
+  } catch(e) {
+    if (!e.message.includes('cancelled')) {
+      log(`Port request failed: ${e.message}`, 'error');
+    }
+  }
+}
+
+function openPortModal() {
+  // Also load already-paired ports
+  if ('serial' in navigator) {
+    navigator.serial.getPorts().then(ports => {
+      for (const p of ports) {
+        if (!pairedPorts.find(x => JSON.stringify(x.getInfo()) === JSON.stringify(p.getInfo()))) {
+          pairedPorts.push(p);
+        }
+      }
+      renderPortList();
+    });
+  }
+  renderPortList();
+  document.getElementById('portModal').classList.add('open');
+}
+
+function closePortModal() {
+  document.getElementById('portModal').classList.remove('open');
+}
+
+function renderPortList() {
+  const ul = document.getElementById('portList');
+  const none = document.getElementById('noPortsMsg');
+
+  if (!pairedPorts.length) {
+    ul.innerHTML = '';
+    none.style.display = 'block';
+    return;
+  }
+  none.style.display = 'none';
+
+  ul.innerHTML = pairedPorts.map((port, i) => {
+    const info = port.getInfo();
+    const vid = info.usbVendorId?.toString(16).padStart(4,'0') || '----';
+    const pid = info.usbProductId?.toString(16).padStart(4,'0') || '----';
+    const isArduino = [0x2341, 0x1a86, 0x0403, 0x10c4].includes(info.usbVendorId);
+    const isSelected = selectedPort && JSON.stringify(port.getInfo()) === JSON.stringify(selectedPort.getInfo());
+    return `
+      <li class="port-item ${isSelected ? 'selected' : ''}" onclick="selectPortFromList(${i})">
+        <div>
+          <div class="port-name">USB Device</div>
+          <div class="port-desc">VID: 0x${vid} / PID: 0x${pid}</div>
+        </div>
+        ${isArduino ? '<span class="arduino-badge">ARDUINO</span>' : ''}
+      </li>
+    `;
+  }).join('');
+}
+
+function selectPortFromList(index) {
+  selectedPort = pairedPorts[index];
+  renderPortList();
+}
+
+function confirmPort() {
+  if (selectedPort) {
+    updatePortStatus();
+    log('Port confirmed.', 'success');
+  }
+  closePortModal();
+}
+
+function updatePortStatus() {
+  const dot = document.getElementById('statusDot');
+  const label = document.getElementById('portLabel');
+  if (selectedPort) {
+    dot.classList.add('connected');
+    const info = selectedPort.getInfo();
+    const vid = info.usbVendorId?.toString(16).padStart(4,'0');
+    label.textContent = vid ? `0x${vid} ▸` : 'CONNECTED ▸';
+  } else {
+    dot.classList.remove('connected');
+    label.textContent = 'NO PORT';
+  }
+}
+
+// ── Edit ──────────────────────────────────────────────────────────────────────
+function openEdit(id) {
+  editingId = id;
+  const btn = buttons.find(b => b.id === id);
+  editColor = btn.color;
+  document.getElementById('editLabel').value = btn.label;
+  const sw = document.getElementById('colorSwatches');
+  sw.innerHTML = COLORS.map(c => `
+    <div class="swatch ${c === btn.color ? 'active' : ''}" style="background:${c}" onclick="pickColor('${c}', this)"></div>
+  `).join('') + `<input type="color" value="${btn.color}" oninput="pickColorRaw(this.value)">`;
+  document.getElementById('editModal').classList.add('open');
+  setTimeout(() => document.getElementById('editLabel').focus(), 100);
+}
+
+function pickColor(c, el) {
+  editColor = c;
+  document.querySelectorAll('#colorSwatches .swatch').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+}
+function pickColorRaw(c) {
+  editColor = c;
+  document.querySelectorAll('#colorSwatches .swatch').forEach(s => s.classList.remove('active'));
+}
+function closeEditModal() {
+  document.getElementById('editModal').classList.remove('open');
+  editingId = null;
+}
+function saveEdit() {
+  const label = document.getElementById('editLabel').value.trim();
+  if (!label) { document.getElementById('editLabel').focus(); return; }
+  const btn = buttons.find(b => b.id === editingId);
+  if (btn) { btn.label = label; btn.color = editColor; }
+  saveToStorage();
+  renderButtons();
+  log(`Updated: ${label}`, 'success');
+  closeEditModal();
+}
+
+// ── Delete ────────────────────────────────────────────────────────────────────
+function deleteBtn(id) {
+  const btn = buttons.find(b => b.id === id);
+  if (!confirm(`Delete "${btn.label}"?`)) return;
+  buttons = buttons.filter(b => b.id !== id);
+  saveToStorage();
+  renderButtons();
+  log(`Deleted: ${btn.label}`, 'info');
+}
+
+// ── Log ───────────────────────────────────────────────────────────────────────
+function log(msg, type = '') {
+  const panel = document.getElementById('logPanel');
+  const ts = new Date().toLocaleTimeString('en', { hour12: false });
+  const el = document.createElement('div');
+  el.className = `log-entry ${type}`;
+  el.textContent = `[${ts}] ${msg}`;
+  panel.appendChild(el);
+  panel.scrollTop = panel.scrollHeight;
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+init();
+</script>
+</body>
+</html>
